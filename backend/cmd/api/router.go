@@ -13,7 +13,7 @@ import (
 	"github.com/Stellin-15/Neiro/backend/internal/platform/logging"
 )
 
-func newRouter(logger *slog.Logger) *chi.Mux {
+func newRouter(logger *slog.Logger, checks ...health.Check) *chi.Mux {
 	r := chi.NewRouter()
 	// Order matters: the logger is outermost, so it also records panics.
 	r.Use(logging.Requests(logger), recoverPanic(logger))
@@ -26,7 +26,7 @@ func newRouter(logger *slog.Logger) *chi.Mux {
 	})
 
 	r.Get("/healthz", health.Live)
-	r.Get("/readyz", health.Ready()) // Postgres and Redis are added with them.
+	r.Get("/readyz", health.Ready(checks...))
 	return r
 }
 
