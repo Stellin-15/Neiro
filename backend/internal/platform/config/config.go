@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"net/netip"
 	"net/url"
 	"strconv"
+	"strings"
 )
 
 // Config holds every setting the program needs.
@@ -20,6 +22,8 @@ type Config struct {
 	// PublicURL is the address browsers use. Requests that change data must
 	// come from it.
 	PublicURL string
+	// TrustedProxies are the networks whose X-Forwarded-For we believe.
+	TrustedProxies []netip.Prefix
 }
 
 // Load reads settings through getenv (os.Getenv in production, a map in tests)
@@ -52,6 +56,15 @@ func Load(getenv func(string) string) (Config, error) {
 	u, err := url.Parse(cfg.PublicURL)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.Scheme+"://"+u.Host != cfg.PublicURL {
 		return Config{}, fmt.Errorf("NEIRO_PUBLIC_URL: want scheme://host, got %q", cfg.PublicURL)
+	}
+	if v := getenv("NEIRO_TRUSTED_PROXIES"); v != "" {
+		for _, item := range strings.Split(v, ",") {
+			prefix, err := netip.ParsePrefix(strings.TrimSpace(item))
+			if err != nil {
+				return Config{}, fmt.Errorf("NEIRO_TRUSTED_PROXIES: %w", err)
+			}
+			cfg.TrustedProxies = append(cfg.TrustedProxies, prefix)
+		}
 	}
 	// These have no sensible default, and they hold passwords.
 	for name, field := range map[string]*string{
