@@ -16,6 +16,10 @@ No behaviour changes without a test. A bug fix starts with a test that fails.
 - Every private resource has a test that another user gets 404.
 - Every endpoint has a test that a signed-out request gets 401.
 
+## Where tests go
+Auth tests are in `backend/internal/auth/tests/` and use only the package's public functions.
+Other packages keep `_test.go` files beside the code, which is the Go default.
+
 ## One command
 ```bash
 bash scripts/check.sh
