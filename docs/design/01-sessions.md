@@ -2,7 +2,8 @@
 
 ## Goal
 Web login with a cookie and CSRF token, phone login with a bearer token, logout, and middleware.
-**Out of scope:** invites, rate limits (PR 5), password reset (PR 11).
+**Out of scope:** invites (PR 5), password reset (PR 11). Login rate limiting was added here
+afterwards, at the owner's request.
 
 ## Approach
 Sessions are random tokens looked up in `redis-durable` (ADR 007). The alternative, signed tokens

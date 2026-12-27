@@ -3,7 +3,6 @@
 [Overview](../05-login-and-sessions.md) · Code: `backend/internal/auth/session.go`
 
 The Go below is shortened to show the logic; the files in `backend/internal/auth/` are the truth.
-Rate limiting is not built yet.
 
 ## `Create`, line by line
 ```go

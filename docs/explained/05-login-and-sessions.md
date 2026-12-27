@@ -1,13 +1,14 @@
 # 5 · Login, sessions and permissions
 
-Built, except rate limiting (next pull request). Code in `backend/internal/auth/`:
+Built. Code in `backend/internal/auth/`:
 
 | File | Holds |
 |---|---|
 | `session.go` | sessions in Redis: create, get, delete, delete all |
 | `service.go` | the rules: check credentials, log in, resolve a token, log out |
 | `middleware.go` | signed in? from our page? owner? |
-| `handlers.go` | read the request, call the service, write the reply |
+| `handlers.go` | read the request, check the rate limit, call the service, write the reply |
+| `ratelimit.go` | count attempts in Redis |
 
 Read them in that order: each uses only the ones above it, plus the database.
 
