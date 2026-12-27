@@ -1,0 +1,23 @@
+# Postgres and Redis join in the next step. Caddy replaces the published port later.
+name: neiro
+services:
+  api:
+    build: ../../backend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080" # this machine only, never 0.0.0.0
+    environment:
+      NEIRO_LOG_LEVEL: ${NEIRO_LOG_LEVEL:-info}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "5"
