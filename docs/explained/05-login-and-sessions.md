@@ -1,6 +1,15 @@
 # 5 · Login, sessions and permissions
 
-Built: session creation. Planned: the rest. Code: `backend/internal/auth/session.go`.
+Built, except rate limiting (next pull request). Code in `backend/internal/auth/`:
+
+| File | Holds |
+|---|---|
+| `session.go` | sessions in Redis: create, get, delete, delete all |
+| `service.go` | the rules: check credentials, log in, resolve a token, log out |
+| `middleware.go` | signed in? from our page? owner? |
+| `handlers.go` | read the request, call the service, write the reply |
+
+Read them in that order: each uses only the ones above it, plus the database.
 
 **Authentication** asks "who are you?". **Authorisation** asks "may you do this?".
 
@@ -31,7 +40,7 @@ One message for every failure, and equal timing, so nobody can learn which email
 **Limiting hashing:** a channel with, say, 4 slots. Take a slot, hash, give it back. Others wait,
 and give up if the request is cancelled. This is a **semaphore**.
 
-## `Create` (built)
+## `Create`
 ```
 token = new random token; csrf = another
 store at neiro:v1:session:{hash of token}: {user_id, csrf_token, created_at}, expires in 30 days
@@ -41,15 +50,15 @@ both writes in one Redis transaction
 The set exists so "sign out everywhere" can find them all. Without the transaction a session could
 exist outside the set and survive.
 
-## `Get` (to build)
+## `Get`
 ```
 read the key; missing -> ErrNoSession; Redis failing -> that error (a 500, not a 401)
 age past 90 days -> delete, ErrNoSession
 push expiry back: min(30 days, time left to 90 days)
 ```
 Two clocks: an **idle** timeout (forgotten devices end) and an **absolute** one (a stolen token
-cannot live for ever). `Delete` removes the key and set entry; `DeleteAllForUser` reads the set
-and removes everything.
+cannot live for ever). `Delete` removes the key and set entry. `DeleteAllForUser` is a small **Lua
+script**: Redis runs it with nothing in between, so a login at the same moment cannot escape it.
 
 ## Cookies
 `__Host-neiro_session=...; HttpOnly; Secure; SameSite=Lax; Path=/`

@@ -15,7 +15,7 @@ Each chapter is a short overview with a link to its [deep dive](deep/README.md).
 | 2 | [Go, startup and the request path](02-go-and-the-request-path.md) | Built |
 | 3 | [The database](03-database.md) | Built (stage 1 tables) |
 | 4 | [Passwords and tokens](04-passwords-and-tokens.md) | Built |
-| 5 | [Login, sessions and permissions](05-login-and-sessions.md) | Partly built |
+| 5 | [Login, sessions and permissions](05-login-and-sessions.md) | Built |
 | 6 | [Invites and accounts](06-invites-and-accounts.md) | Planned (queries built) |
 | 7 | [Uploads and file storage](07-uploads-and-storage.md) | Planned |
 | 8 | [YouTube downloads and job queues](08-downloads-and-queues.md) | Planned |

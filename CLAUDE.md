@@ -58,6 +58,7 @@ Web first, then Android. iPhone app later (it cannot be tested yet); iPhone user
 
 ## Current status
 Stage 1: API skeleton built. Passwords and tokens (PR 3) written by Claude at the owner's request, for the owner to review.
-Database, queries and connection pool built (PR 2). Next: login and sessions (PR 4).
+Database, queries and connection pool built (PR 2). Login and sessions built (PR 4; written by Claude at the owner's request).
+Next: invites, rate limiting and `owner create` (PR 5). Login is not rate limited until then.
 Stage 0 (the server) runs in parallel, an agreed exception to the one-stage rule.
 Plans are in `docs/design/`.
