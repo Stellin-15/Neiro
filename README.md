@@ -40,7 +40,8 @@ Laptop: tailscale serve -> Caddy -> api (Go) -> PostgreSQL, Redis, audio files
 ```bash
 git config core.hooksPath .githooks   # once per clone: check before every push
 bash scripts/check.sh                 # the same checks CI runs
-cd backend && go run ./cmd/api        # start the API on :8080
+eval "$(bash scripts/testdb.sh start)"   # throwaway databases for tests
+docker compose --env-file .env -f deploy/compose/compose.yaml up --build   # run everything
 ```
 Changes go through a branch and a pull request. See [conventions](docs/conventions.md).
 
