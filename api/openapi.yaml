@@ -258,6 +258,24 @@ paths:
               schema: { $ref: "#/components/schemas/Track" }
         "401": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /api/v1/tracks/{id}/stream:
+    get:
+      summary: The audio, with Range support
+      security: [{ cookie: [] }, { bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: Range, in: header, schema: { type: string } }
+      responses:
+        "200":
+          description: The whole file
+          content: { audio/*: { schema: { type: string, format: binary } } }
+        "206":
+          description: Part of the file
+          content: { audio/*: { schema: { type: string, format: binary } } }
+        "304": { description: The copy you have is current }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "416": { description: The range is outside the file }
 components:
   securitySchemes:
     cookie: { type: apiKey, in: cookie, name: __Host-neiro_session }
