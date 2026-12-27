@@ -55,3 +55,5 @@ Build the APK yourself and keep the signing key backed up and out of git.
 ## Check yourself
 1. You like a song offline, then unlike it on the web. The phone reconnects. What should happen?
 2. Why resume downloads instead of restarting them?
+
+**Go deeper:** [phone and offline, in depth](deep/12-phone-and-offline.md)

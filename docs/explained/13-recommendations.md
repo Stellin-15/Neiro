@@ -41,3 +41,5 @@ weights is guessing. Careful: you only learn about what you showed (**feedback l
 ## Check yourself
 1. What should a brand new user see?
 2. Which weight would you change if suggestions felt repetitive?
+
+**Go deeper:** [recommendations, in depth](deep/13-recommendations.md)

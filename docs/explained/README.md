@@ -6,6 +6,8 @@ the idea worth keeping. The [specs](../specs/) say what to build; this says how 
 Each chapter is marked **Built** (walks through real code) or **Planned** (logic in pseudocode,
 which may change when built). Update the chapter in the same pull request as the code.
 
+Each chapter is a short overview with a link to its [deep dive](deep/README.md).
+
 ## Read in this order
 | # | Chapter | Status |
 |---|---|---|

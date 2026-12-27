@@ -38,3 +38,5 @@ Rotate the secret first, then clean up. Deleting from git is not enough: copies 
 
 ## Check yourself
 1. Which single mistake would hurt most? What second layer protects it?
+
+**Go deeper:** [security, in depth](deep/15-security.md)

@@ -51,3 +51,5 @@ worker (Go) <--- jobs          slow work: downloads, metadata, recommendations
 ## Check yourself
 1. Which data could you delete with no harm? Which could you never get back?
 2. If `worker` stops for an hour, what still works?
+
+**Go deeper:** [big picture, in depth](deep/01-big-picture.md)

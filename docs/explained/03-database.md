@@ -71,3 +71,5 @@ constraints, which are exactly what you want to test.
 ## Check yourself
 1. Why is `play_events.id` made by the client? (See chapter 10.)
 2. What breaks if `UseInvite` were a `SELECT` followed by an `UPDATE`?
+
+**Go deeper:** [database, in depth](deep/03-database.md)

@@ -77,3 +77,5 @@ A limit on simultaneous hashing (100 logins would need 1.9 GB): it belongs in lo
 ## Check yourself
 1. Why can two people with the same password not be spotted in the database?
 2. What would you change to make hashing twice as slow, and do old users still log in?
+
+**Go deeper:** [passwords and tokens, in depth](deep/04-passwords-and-tokens.md)

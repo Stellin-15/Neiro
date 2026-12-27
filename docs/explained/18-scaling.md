@@ -40,3 +40,5 @@ something you can check (a **service level objective**).
 
 ## Check yourself
 1. At tier 3, which part from chapter 2 lets you add copies without code changes?
+
+**Go deeper:** [scaling, in depth](deep/18-scaling.md)

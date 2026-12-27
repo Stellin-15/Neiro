@@ -48,3 +48,5 @@ start.
 ## Check yourself
 1. Which of your data would be wrong if another device changed it?
 2. Why must track titles never be inserted as HTML?
+
+**Go deeper:** [web app, in depth](deep/11-web-app.md)

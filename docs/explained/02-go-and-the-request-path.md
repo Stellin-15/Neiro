@@ -82,3 +82,5 @@ They differ because restarting a healthy program will not fix a broken database.
 ## Check yourself
 1. Why does `recoverPanic` sit inside the logger?
 2. What would go wrong if `/healthz` checked the database?
+
+**Go deeper:** [go and the request path, in depth](deep/02-go-and-the-request-path.md)

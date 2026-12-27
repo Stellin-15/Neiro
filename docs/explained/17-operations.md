@@ -48,3 +48,5 @@ Short written steps for bad days: disk full, restore, failed deploy.
 
 ## Check yourself
 1. The disk dies tonight. What do you lose, and how long to be back?
+
+**Go deeper:** [operations, in depth](deep/17-operations.md)

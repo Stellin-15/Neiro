@@ -45,3 +45,5 @@ only a new source of bugs.
 ## Check yourself
 1. Someone adds a track. Which cached things are now wrong?
 2. Why not put audio files in Redis?
+
+**Go deeper:** [caching, in depth](deep/14-caching.md)
