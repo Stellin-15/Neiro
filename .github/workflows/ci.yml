@@ -105,6 +105,13 @@ jobs:
             -F "file=@$RUNNER_TEMP/tone.mp3" http://127.0.0.1:8080/api/v1/uploads
           curl --fail --silent --show-error -H "Authorization: Bearer $token" \
             http://127.0.0.1:8080/api/v1/tracks | jq -e '.items | length == 1'
+          id=$(curl --fail --silent --show-error -H "Authorization: Bearer $token" \
+            http://127.0.0.1:8080/api/v1/tracks | jq -r '.items[0].id')
+          status=$(curl --silent --show-error -o "$RUNNER_TEMP/part" -w '%{http_code}' \
+            -H "Authorization: Bearer $token" -H "Range: bytes=0-99" \
+            "http://127.0.0.1:8080/api/v1/tracks/$id/stream")
+          test "$status" = 206
+          cmp "$RUNNER_TEMP/part" <(head -c 100 "$RUNNER_TEMP/tone.mp3")
 
       - name: Scan the image
         uses: aquasecurity/trivy-action@v0.36.0
