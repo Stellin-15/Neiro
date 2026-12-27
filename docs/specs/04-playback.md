@@ -29,7 +29,8 @@ A play event: id (client UUID), track_id, started_at, ms_played, skipped, source
 - No global server write timeout that would cut long songs; set a per-response deadline and
   extend it while data flows.
 - Web `<audio>` sends the cookie; the phone player must send the bearer header.
-- File missing on disk: 404, log an error, count a metric.
+- File missing on disk: 404 and log an error (count a metric once metrics exist).
+- `HEAD` works too.
 
 ## Play events
 - One event per listen, sent when the track ends, is skipped, or the player closes.
