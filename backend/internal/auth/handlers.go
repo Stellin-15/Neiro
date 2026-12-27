@@ -1,10 +1,15 @@
 package auth
 
 import (
+	"encoding/hex"
 	"errors"
 	"log/slog"
+	"math"
 	"net/http"
+	"net/netip"
+	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/go-chi/chi/v5"
@@ -14,16 +19,34 @@ import (
 	"github.com/Stellin-15/Neiro/backend/internal/platform/logging"
 )
 
+// Login attempts allowed for one email, and for one address (docs/security.md).
+const (
+	loginLimit  = 5
+	loginWindow = time.Minute
+)
+
+// HandlerConfig is what the handlers need.
+type HandlerConfig struct {
+	Service *Service
+	Limiter *RateLimiter
+	Origin  string // the address browsers use, such as https://host
+	// TrustedProxies may say who the real client is. Empty trusts nobody.
+	TrustedProxies []netip.Prefix
+	Logger         *slog.Logger
+}
+
 // Handlers turn HTTP requests into Service calls and back.
 type Handlers struct {
 	service *Service
-	origin  string // the address browsers use, such as https://host
+	limiter *RateLimiter
+	origin  string
+	proxies []netip.Prefix
 	logger  *slog.Logger
 }
 
 // NewHandlers builds the handlers.
-func NewHandlers(service *Service, origin string, logger *slog.Logger) *Handlers {
-	return &Handlers{service: service, origin: origin, logger: logger}
+func NewHandlers(c HandlerConfig) *Handlers {
+	return &Handlers{service: c.Service, limiter: c.Limiter, origin: c.Origin, proxies: c.TrustedProxies, logger: c.Logger}
 }
 
 // Register adds the routes. Only the two logins are open to everyone.
@@ -64,7 +87,7 @@ func (h *Handlers) login(w http.ResponseWriter, r *http.Request) {
 		Email    string `json:"email"`
 		Password string `json:"password"`
 	}
-	if !h.decode(w, r, &body) {
+	if !h.decode(w, r, &body) || !h.allowLogin(w, r, body.Email) {
 		return
 	}
 	token, session, user, err := h.service.Login(r.Context(), body.Email, body.Password)
@@ -97,6 +120,9 @@ func (h *Handlers) deviceLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	if len(fields) > 0 {
 		httpx.WriteInvalid(w, r, fields)
+		return
+	}
+	if !h.allowLogin(w, r, body.Email) {
 		return
 	}
 	token, user, err := h.service.DeviceLogin(r.Context(), body.Email, body.Password, name, body.Platform)
@@ -133,6 +159,33 @@ func (h *Handlers) me(w http.ResponseWriter, r *http.Request) {
 	}
 	noStore(w)
 	httpx.WriteJSON(w, http.StatusOK, sessionBody{User: toBody(profile), CSRFToken: CredentialFrom(r.Context()).CSRFToken})
+}
+
+// allowLogin counts the attempt against the email and against the address,
+// before any password work is done. It writes the reply when refusing.
+func (h *Handlers) allowLogin(w http.ResponseWriter, r *http.Request, email string) bool {
+	// The email is hashed so that Redis does not hold a list of addresses.
+	account := hex.EncodeToString(HashToken(strings.ToLower(strings.TrimSpace(email))))
+	var wait time.Duration
+	for _, key := range []string{
+		"login:email:" + account,
+		"login:address:" + httpx.ClientAddress(r, h.proxies),
+	} {
+		ok, retry, err := h.limiter.Allow(r.Context(), key, loginLimit, loginWindow)
+		if err != nil {
+			h.internal(w, r, err)
+			return false
+		}
+		if !ok {
+			wait = max(wait, retry, time.Second)
+		}
+	}
+	if wait == 0 {
+		return true
+	}
+	w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(wait.Seconds()))))
+	httpx.WriteError(w, r, http.StatusTooManyRequests, httpx.CodeRateLimited, "too many attempts, try again shortly")
+	return false
 }
 
 func cookie(value string, maxAge int) *http.Cookie {

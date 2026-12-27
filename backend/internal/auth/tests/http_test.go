@@ -8,10 +8,12 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Stellin-15/Neiro/backend/internal/auth"
@@ -53,7 +55,12 @@ func newApp(t *testing.T) app {
 	}
 	logs := &bytes.Buffer{}
 	logger := logging.New(logs, slog.LevelDebug)
-	handlers := auth.NewHandlers(service, origin, logger)
+	handlers := auth.NewHandlers(auth.HandlerConfig{
+		Service: service,
+		Limiter: auth.NewRateLimiter(rdb, "neiro:test:"+uuid.NewString()+":"),
+		Origin:  origin,
+		Logger:  logger,
+	})
 	router := chi.NewRouter()
 	router.Use(logging.Requests(logger))
 	handlers.Register(router)
@@ -251,5 +258,49 @@ func TestSecretsStayOutOfLogs(t *testing.T) {
 		if strings.Contains(a.logs.String(), secret) {
 			t.Errorf("a secret was logged: %s", a.logs)
 		}
+	}
+}
+
+// doFrom is do with a chosen client address.
+func (a app) doFrom(address, body string) *httptest.ResponseRecorder {
+	r := httptest.NewRequest("POST", "/api/v1/auth/login", strings.NewReader(body))
+	r.Header.Set("Content-Type", "application/json")
+	r.Header.Set("Origin", origin)
+	r.RemoteAddr = address + ":1000"
+	w := httptest.NewRecorder()
+	a.router.ServeHTTP(w, r)
+	return w
+}
+
+func TestLoginIsRateLimited(t *testing.T) {
+	a := newApp(t)
+	wrong := loginBody(email, "wrong password here")
+	for i := 1; i <= 5; i++ {
+		if w := a.doFrom("192.0.2.1", wrong); w.Code != 401 {
+			t.Fatalf("attempt %d: got %d", i, w.Code)
+		}
+	}
+	// The sixth is refused even with the right password.
+	w := a.doFrom("192.0.2.1", loginBody(email, password))
+	seconds, err := strconv.Atoi(w.Header().Get("Retry-After"))
+	if w.Code != 429 || err != nil || seconds < 1 || seconds > 60 {
+		t.Errorf("sixth attempt: %d, Retry-After %q", w.Code, w.Header().Get("Retry-After"))
+	}
+	// Changing address does not help against one account, however it is written.
+	if w := a.doFrom("192.0.2.2", loginBody("  ANA@Example.com ", password)); w.Code != 429 {
+		t.Errorf("same email, new address: got %d", w.Code)
+	}
+	// Changing account does not help from one address.
+	if w := a.doFrom("192.0.2.1", loginBody("someone@example.com", password)); w.Code != 429 {
+		t.Errorf("new email, same address: got %d", w.Code)
+	}
+	// Both logins share the count.
+	body := `{"email":"` + email + `","password":"` + password + `","device_name":"Pixel","platform":"android"}`
+	if w := a.do("POST", "/api/v1/auth/device-login", body); w.Code != 429 {
+		t.Errorf("device login: got %d", w.Code)
+	}
+	// Someone else is not affected.
+	if w := a.doFrom("192.0.2.3", loginBody("other@example.com", password)); w.Code != 401 {
+		t.Errorf("unrelated login: got %d", w.Code)
 	}
 }

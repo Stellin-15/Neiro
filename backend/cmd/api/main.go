@@ -80,7 +80,13 @@ func run() error {
 		return err
 	}
 	router := newRouter(logger, checks...)
-	auth.NewHandlers(service, cfg.PublicURL, logger).Register(router)
+	auth.NewHandlers(auth.HandlerConfig{
+		Service:        service,
+		Limiter:        auth.NewRateLimiter(durable, "neiro:v1:limit:"),
+		Origin:         cfg.PublicURL,
+		TrustedProxies: cfg.TrustedProxies,
+		Logger:         logger,
+	}).Register(router)
 
 	server := &http.Server{
 		Addr:              cfg.HTTPAddr,

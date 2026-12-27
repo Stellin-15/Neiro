@@ -9,6 +9,7 @@ x-app: &app
   environment:
     NEIRO_LOG_LEVEL: ${NEIRO_LOG_LEVEL:-info}
     NEIRO_PUBLIC_URL: ${NEIRO_PUBLIC_URL:-http://localhost:8080}
+    NEIRO_TRUSTED_PROXIES: ${NEIRO_TRUSTED_PROXIES:-} # set when Caddy is added
     # The password goes inside a URL, so use letters and digits only.
     NEIRO_DATABASE_URL: postgres://neiro:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/neiro?sslmode=disable
     NEIRO_DB_MAX_CONNS: ${NEIRO_DB_MAX_CONNS:-10}
