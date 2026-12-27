@@ -62,3 +62,5 @@ Delete rows first, then queue file removal. A crash leaves a harmless orphan.
 ## Check yourself
 1. What happens if the disk fills halfway through an upload?
 2. Two people upload the same song at once. Which line of defence settles it?
+
+**Go deeper:** [uploads and storage, in depth](deep/07-uploads-and-storage.md)

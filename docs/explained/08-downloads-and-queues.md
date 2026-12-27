@@ -63,3 +63,5 @@ affects manual retry.
 ## Check yourself
 1. Why is concurrency 1 or 2, not 20?
 2. The worker is killed at 90% of a download. What happens next?
+
+**Go deeper:** [downloads and queues, in depth](deep/08-downloads-and-queues.md)

@@ -51,3 +51,5 @@ row is a **tombstone**.
 ## Check yourself
 1. Why must the cursor include `id` as well as the time?
 2. What would the app show if optimistic likes failed and you never rolled back?
+
+**Go deeper:** [library search playlists, in depth](deep/09-library-search-playlists.md)

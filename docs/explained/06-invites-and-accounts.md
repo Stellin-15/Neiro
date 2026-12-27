@@ -59,3 +59,5 @@ write anything in it.
 ## Check yourself
 1. Why is the email taken from the invite, not from the accept form?
 2. How could someone misuse an email-only login limit against a friend?
+
+**Go deeper:** [invites and accounts, in depth](deep/06-invites-and-accounts.md)

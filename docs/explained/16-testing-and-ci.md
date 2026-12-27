@@ -43,3 +43,5 @@ review; a large one gets a glance.
 
 ## Check yourself
 1. Why would a fake database let a duplicate-email bug through?
+
+**Go deeper:** [testing and ci, in depth](deep/16-testing-and-ci.md)

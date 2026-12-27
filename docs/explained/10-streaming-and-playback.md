@@ -59,3 +59,5 @@ three in a row so a broken disk does not spin through the library.
 ## Check yourself
 1. Why record events rather than only a play count on the track?
 2. What would two devices playing at once do to saved position?
+
+**Go deeper:** [streaming and playback, in depth](deep/10-streaming-and-playback.md)

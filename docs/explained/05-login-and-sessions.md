@@ -91,3 +91,5 @@ existence stays hidden.
 ## Check yourself
 1. Redis restarts and loses everything. What do users experience? Why is AOF on?
 2. Why does `SameSite` not replace the CSRF token entirely?
+
+**Go deeper:** [login and sessions, in depth](deep/05-login-and-sessions.md)
