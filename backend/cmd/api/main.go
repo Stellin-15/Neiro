@@ -9,12 +9,12 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
 	"github.com/Stellin-15/Neiro/backend/internal/auth"
 	"github.com/Stellin-15/Neiro/backend/internal/platform/config"
-	"github.com/Stellin-15/Neiro/backend/internal/platform/db"
 	"github.com/Stellin-15/Neiro/backend/internal/platform/health"
 	"github.com/Stellin-15/Neiro/backend/internal/platform/logging"
 	"github.com/Stellin-15/Neiro/backend/internal/platform/postgres"
@@ -48,13 +48,14 @@ func run() error {
 	}
 	defer pool.Close()
 
-	// "api migrate" updates the database and exits.
-	switch {
-	case len(os.Args) == 1:
-	case len(os.Args) == 2 && os.Args[1] == "migrate":
+	// "api migrate" and "api owner create" do one thing and exit.
+	command := strings.Join(os.Args[1:], " ")
+	switch command {
+	case "", "owner create":
+	case "migrate":
 		return postgres.Migrate(ctx, pool)
 	default:
-		return fmt.Errorf("unknown arguments %q; use no arguments, or migrate", os.Args[1:])
+		return fmt.Errorf("unknown command %q; use no arguments, migrate, or owner create", command)
 	}
 
 	cache, err := redisx.NewClient(cfg.RedisCacheURL)
@@ -75,9 +76,12 @@ func run() error {
 		{Name: "redis_cache", Run: func(ctx context.Context) error { return cache.Ping(ctx).Err() }, Optional: true},
 	}
 
-	service, err := auth.NewService(db.New(pool), auth.NewSessionStore(durable, nil))
+	service, err := auth.NewService(pool, auth.NewSessionStore(durable, nil))
 	if err != nil {
 		return err
+	}
+	if command == "owner create" {
+		return createOwner(ctx, service, os.Stdin, os.Stdout)
 	}
 	router := newRouter(logger, checks...)
 	auth.NewHandlers(auth.HandlerConfig{

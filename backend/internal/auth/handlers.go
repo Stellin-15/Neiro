@@ -49,14 +49,22 @@ func NewHandlers(c HandlerConfig) *Handlers {
 	return &Handlers{service: c.Service, limiter: c.Limiter, origin: c.Origin, proxies: c.TrustedProxies, logger: c.Logger}
 }
 
-// Register adds the routes. Only the two logins are open to everyone.
+// Register adds the routes. Logins and invite links are open to everyone.
 func (h *Handlers) Register(r chi.Router) {
 	r.Post("/api/v1/auth/login", h.login)
 	r.Post("/api/v1/auth/device-login", h.deviceLogin)
+	r.Post("/api/v1/auth/invites/lookup", h.lookupInvite)
+	r.Post("/api/v1/auth/accept", h.accept)
 	r.Group(func(r chi.Router) {
 		r.Use(h.Authenticate)
 		r.Post("/api/v1/auth/logout", h.logout)
 		r.Get("/api/v1/auth/me", h.me)
+		r.Group(func(r chi.Router) {
+			r.Use(h.RequireOwner)
+			r.Post("/api/v1/auth/invites", h.createInvite)
+			r.Get("/api/v1/auth/invites", h.listInvites)
+			r.Delete("/api/v1/auth/invites/{id}", h.revokeInvite)
+		})
 	})
 }
 
@@ -183,9 +191,14 @@ func (h *Handlers) allowLogin(w http.ResponseWriter, r *http.Request, email stri
 	if wait == 0 {
 		return true
 	}
-	w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(wait.Seconds()))))
-	httpx.WriteError(w, r, http.StatusTooManyRequests, httpx.CodeRateLimited, "too many attempts, try again shortly")
+	tooMany(w, r, wait)
 	return false
+}
+
+// tooMany sends a 429 saying when to try again.
+func tooMany(w http.ResponseWriter, r *http.Request, wait time.Duration) {
+	w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(max(wait, time.Second).Seconds()))))
+	httpx.WriteError(w, r, http.StatusTooManyRequests, httpx.CodeRateLimited, "too many attempts, try again shortly")
 }
 
 func cookie(value string, maxAge int) *http.Cookie {

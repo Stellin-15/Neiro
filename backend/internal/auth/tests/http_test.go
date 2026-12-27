@@ -29,9 +29,10 @@ const (
 )
 
 type app struct {
-	router *chi.Mux
-	pool   *pgxpool.Pool
-	logs   *bytes.Buffer
+	router  *chi.Mux
+	pool    *pgxpool.Pool
+	logs    *bytes.Buffer
+	service *auth.Service
 }
 
 // newApp builds the real handlers on a fresh database with one member.
@@ -49,7 +50,7 @@ func newApp(t *testing.T) app {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	service, err := auth.NewService(queries, auth.NewSessionStore(rdb, nil))
+	service, err := auth.NewService(pool, auth.NewSessionStore(rdb, nil))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -65,7 +66,7 @@ func newApp(t *testing.T) app {
 	router.Use(logging.Requests(logger))
 	handlers.Register(router)
 	router.With(handlers.Authenticate, handlers.RequireOwner).Get("/owner-only", func(http.ResponseWriter, *http.Request) {})
-	return app{router: router, pool: pool, logs: logs}
+	return app{router: router, pool: pool, logs: logs, service: service}
 }
 
 func (a app) do(method, path, body string, headers ...string) *httptest.ResponseRecorder {
@@ -234,7 +235,10 @@ func TestRolesAreReadEveryTime(t *testing.T) {
 // left open by accident.
 func TestSignedOutRequestsAreRefused(t *testing.T) {
 	a := newApp(t)
-	public := map[string]bool{"POST /api/v1/auth/login": true, "POST /api/v1/auth/device-login": true}
+	public := map[string]bool{
+		"POST /api/v1/auth/login": true, "POST /api/v1/auth/device-login": true,
+		"POST /api/v1/auth/invites/lookup": true, "POST /api/v1/auth/accept": true,
+	}
 	err := chi.Walk(a.router, func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
 		if w := a.do(method, route, ""); !public[method+" "+route] && w.Code != 401 {
 			t.Errorf("%s %s: got %d", method, route, w.Code)

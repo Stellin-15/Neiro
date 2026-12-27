@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Stellin-15/Neiro/backend/internal/platform/db"
 )
@@ -26,6 +27,7 @@ const hashSlots = 4
 
 // Service holds the rules for signing in and staying signed in.
 type Service struct {
+	pool     *pgxpool.Pool // for work that needs a transaction
 	queries  *db.Queries
 	sessions *SessionStore
 	slots    chan struct{}
@@ -35,12 +37,12 @@ type Service struct {
 }
 
 // NewService builds the service.
-func NewService(queries *db.Queries, sessions *SessionStore) (*Service, error) {
+func NewService(pool *pgxpool.Pool, sessions *SessionStore) (*Service, error) {
 	dummy, err := HashPassword("a password nobody has")
 	if err != nil {
 		return nil, fmt.Errorf("make dummy hash: %w", err)
 	}
-	return &Service{queries: queries, sessions: sessions, slots: make(chan struct{}, hashSlots), dummyHash: dummy}, nil
+	return &Service{pool: pool, queries: db.New(pool), sessions: sessions, slots: make(chan struct{}, hashSlots), dummyHash: dummy}, nil
 }
 
 // checkCredentials returns the user if the email and password are right.
@@ -55,12 +57,11 @@ func (s *Service) checkCredentials(ctx context.Context, email, password string) 
 		hash = user.PasswordHash
 	}
 
-	select { // take a slot, or give up if the client has gone
-	case s.slots <- struct{}{}:
-		defer func() { <-s.slots }()
-	case <-ctx.Done():
-		return db.User{}, ctx.Err()
+	release, err := s.takeSlot(ctx)
+	if err != nil {
+		return db.User{}, err
 	}
+	defer release()
 	ok, err := VerifyPassword(password, hash)
 	if err != nil {
 		return db.User{}, fmt.Errorf("check password: %w", err)
@@ -69,6 +70,16 @@ func (s *Service) checkCredentials(ctx context.Context, email, password string) 
 		return db.User{}, ErrBadCredentials
 	}
 	return user, nil
+}
+
+// takeSlot waits for one of the hashing slots, or gives up if the client has gone.
+func (s *Service) takeSlot(ctx context.Context) (release func(), err error) {
+	select {
+	case s.slots <- struct{}{}:
+		return func() { <-s.slots }, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
 }
 
 // Login signs a browser in and returns the token for its cookie. Every login
