@@ -13,7 +13,10 @@ import (
 	"time"
 
 	"github.com/Stellin-15/Neiro/backend/internal/platform/config"
+	"github.com/Stellin-15/Neiro/backend/internal/platform/health"
 	"github.com/Stellin-15/Neiro/backend/internal/platform/logging"
+	"github.com/Stellin-15/Neiro/backend/internal/platform/postgres"
+	"github.com/Stellin-15/Neiro/backend/internal/platform/redisx"
 )
 
 func main() {
@@ -37,9 +40,42 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	pool, err := postgres.NewPool(ctx, cfg.DatabaseURL, cfg.DBMaxConns)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+
+	// "api migrate" updates the database and exits.
+	switch {
+	case len(os.Args) == 1:
+	case len(os.Args) == 2 && os.Args[1] == "migrate":
+		return postgres.Migrate(ctx, pool)
+	default:
+		return fmt.Errorf("unknown arguments %q; use no arguments, or migrate", os.Args[1:])
+	}
+
+	cache, err := redisx.NewClient(cfg.RedisCacheURL)
+	if err != nil {
+		return fmt.Errorf("cache: %w", err)
+	}
+	defer func() { _ = cache.Close() }()
+	durable, err := redisx.NewClient(cfg.RedisDurableURL)
+	if err != nil {
+		return fmt.Errorf("durable: %w", err)
+	}
+	defer func() { _ = durable.Close() }()
+
+	checks := []health.Check{
+		{Name: "postgres", Run: pool.Ping},
+		{Name: "redis_durable", Run: func(ctx context.Context) error { return durable.Ping(ctx).Err() }},
+		// Losing the cache only makes things slower.
+		{Name: "redis_cache", Run: func(ctx context.Context) error { return cache.Ping(ctx).Err() }, Optional: true},
+	}
+
 	server := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           newRouter(logger),
+		Handler:           newRouter(logger, checks...),
 		ReadHeaderTimeout: 5 * time.Second,
 		IdleTimeout:       2 * time.Minute,
 		// No WriteTimeout: it would cut off long audio streams.

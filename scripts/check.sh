@@ -43,6 +43,8 @@ fi
 
 if [ -f backend/go.mod ]; then
   step "backend"
+  [ -n "${NEIRO_TEST_DATABASE_URL:-}" ] || missing "test database (scripts/testdb.sh)"
+  [ -n "${NEIRO_TEST_REDIS_URL:-}" ] || missing "test Redis (scripts/testdb.sh)"
   (
     cd backend
     unformatted=$(gofmt -l .)
@@ -51,6 +53,11 @@ if [ -f backend/go.mod ]; then
     go test ./...
     go build ./...
   )
+  if command -v sqlc >/dev/null 2>&1; then
+    (cd backend && sqlc diff) # generated code must match the SQL
+  else
+    missing sqlc
+  fi
   if command -v golangci-lint >/dev/null 2>&1; then
     (cd backend && golangci-lint run)
   else
