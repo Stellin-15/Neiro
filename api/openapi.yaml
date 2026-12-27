@@ -3,6 +3,70 @@ info:
   title: Neiro API
   version: 0.1.0
 paths:
+  /api/v1/auth/login:
+    post:
+      summary: Sign a browser in. Needs a same-origin Origin header.
+      security: []
+      requestBody: { $ref: "#/components/requestBodies/Login" }
+      responses:
+        "200":
+          description: Signed in; sets the __Host-neiro_session cookie
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+  /api/v1/auth/device-login:
+    post:
+      summary: Sign a phone in
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, device_name, platform]
+              properties:
+                email: { type: string }
+                password: { type: string }
+                device_name: { type: string, minLength: 1, maxLength: 80 }
+                platform: { type: string, enum: [android, ios] }
+      responses:
+        "201":
+          description: The token is returned only this once
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token, user]
+                properties:
+                  token: { type: string }
+                  user: { $ref: "#/components/schemas/User" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+  /api/v1/auth/logout:
+    post:
+      summary: End this session or revoke this device
+      security: [{ cookie: [], csrf: [] }, { bearer: [] }]
+      responses:
+        "204": { description: Signed out }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /api/v1/auth/me:
+    get:
+      summary: The signed-in user
+      security: [{ cookie: [] }, { bearer: [] }]
+      responses:
+        "200":
+          description: csrf_token is present for cookie sessions only
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "401": { $ref: "#/components/responses/Error" }
   /healthz:
     get:
       summary: The process is running
@@ -33,7 +97,42 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Readiness" }
 components:
+  securitySchemes:
+    cookie: { type: apiKey, in: cookie, name: __Host-neiro_session }
+    csrf: { type: apiKey, in: header, name: X-CSRF-Token }
+    bearer: { type: http, scheme: bearer }
+  requestBodies:
+    Login:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [email, password]
+            properties:
+              email: { type: string }
+              password: { type: string }
+  responses:
+    Error:
+      description: An error
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
   schemas:
+    User:
+      type: object
+      required: [id, email, display_name, role]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        display_name: { type: string }
+        role: { type: string, enum: [owner, member] }
+    Session:
+      type: object
+      required: [user]
+      properties:
+        user: { $ref: "#/components/schemas/User" }
+        csrf_token: { type: string }
     Readiness:
       type: object
       required: [status, checks]
@@ -52,4 +151,7 @@ components:
           properties:
             code: { type: string }
             message: { type: string }
+            fields:
+              type: object
+              additionalProperties: { type: string }
             request_id: { type: string }
