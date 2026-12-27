@@ -11,6 +11,7 @@
 | 401 | unauthenticated | No valid session or token |
 | 403 | forbidden | Signed in but not allowed; also a bad CSRF token |
 | 404 | not_found | Missing, or private to someone else |
+| 405 | method_not_allowed | The path exists, not with this method |
 | 409 | conflict | Duplicate or stale version |
 | 413 | too_large | Upload over the limit |
 | 415 | unsupported_media | Not an accepted audio type |

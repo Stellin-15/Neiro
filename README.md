@@ -7,7 +7,7 @@ It is also a learning project: build a real system end to end, then scale it in 
 50 to 25,000 simulated users.
 
 ## Status
-Design stage. The specs are written; there is no application code yet.
+Early development: the API starts and answers health checks. Login and playback come next.
 
 ## Planned features
 - Upload your own audio files, or add a track from a YouTube link
@@ -40,6 +40,7 @@ Laptop: tailscale serve -> Caddy -> api (Go) -> PostgreSQL, Redis, audio files
 ```bash
 git config core.hooksPath .githooks   # once per clone: check before every push
 bash scripts/check.sh                 # the same checks CI runs
+cd backend && go run ./cmd/api        # start the API on :8080
 ```
 Changes go through a branch and a pull request. See [conventions](docs/conventions.md).
 

@@ -43,3 +43,25 @@ jobs:
 
       - name: Run checks
         run: bash scripts/check.sh
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Build and start
+        run: docker compose -f deploy/compose/compose.yaml up --build --detach --wait
+
+      - name: Smoke test
+        run: curl --fail --silent --show-error http://127.0.0.1:8080/readyz
+
+      - name: Scan the image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: neiro-api
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
