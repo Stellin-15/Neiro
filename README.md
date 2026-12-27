@@ -28,6 +28,7 @@ Laptop: tailscale serve -> Caddy -> api (Go) -> PostgreSQL, Redis, audio files
 ## Documentation
 | Read | For |
 |---|---|
+| [Explained](docs/explained/README.md) | The whole system, in plain logic, with the reasons |
 | [Product](docs/product.md) | Users, scope, screens and flows |
 | [Architecture](docs/architecture.md) | Services, data model, caching, queues |
 | [Specs](docs/specs/) | Detailed behaviour of each flow |

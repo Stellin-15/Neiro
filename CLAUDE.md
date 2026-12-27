@@ -12,6 +12,7 @@ understanding matters as much as shipping.
 - `docs/testing.md`: what to test and how to run it
 - `docs/scaling.md`: user tiers from 50 to 25,000
 - `docs/specs/`: one file per flow. **Code is written from these.**
+- `docs/explained/`: the whole system explained for the owner. Update the chapter with the code.
 - `docs/adr/`: decisions already made. `docs/design/`: feature plans.
 
 ## Never commit secrets
