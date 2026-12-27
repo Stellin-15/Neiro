@@ -1,0 +1,59 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+*.jks
+*.keystore
+secrets/
+google-services.json
+GoogleService-Info.plist
+.claude/settings.local.json
+
+# Music, artwork and data (never committed)
+/data/
+/music/
+*.mp3
+*.m4a
+*.aac
+*.flac
+*.ogg
+*.opus
+*.wav
+*.webm
+
+# Database dumps and backups
+/backups/
+*.dump
+*.sql.gz
+
+# Build output and dependencies
+/backend/bin/
+*.exe
+*.test
+node_modules/
+dist/
+build/
+.expo/
+/mobile/android/
+/mobile/ios/
+*.apk
+*.aab
+*.ipa
+
+# Test output
+coverage/
+*.out
+playwright-report/
+test-results/
+__pycache__/
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
