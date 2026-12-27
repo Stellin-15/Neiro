@@ -86,3 +86,82 @@ func (s *SessionStore) Create(ctx context.Context, userID uuid.UUID) (string, Se
 	}
 	return token, session, nil
 }
+
+// Get returns the session for a token and pushes its expiry back.
+//
+// It returns ErrNoSession if the token is unknown or the session is older than
+// SessionMaxAge (which it also deletes). If Redis fails, it returns that error:
+// an outage must not look like everyone being signed out.
+func (s *SessionStore) Get(ctx context.Context, token string) (Session, error) {
+	key := SessionKey(HashToken(token))
+	session, err := s.read(ctx, key)
+	if err != nil {
+		return Session{}, err
+	}
+	left := SessionMaxAge - s.now().Sub(session.CreatedAt)
+	if left <= 0 {
+		if err := s.Delete(ctx, token); err != nil {
+			return Session{}, err
+		}
+		return Session{}, ErrNoSession
+	}
+	// Another idle period, but never past the maximum age.
+	if err := s.rdb.Expire(ctx, key, min(SessionIdleTimeout, left)).Err(); err != nil {
+		return Session{}, fmt.Errorf("renew session: %w", err)
+	}
+	return session, nil
+}
+
+func (s *SessionStore) read(ctx context.Context, key string) (Session, error) {
+	data, err := s.rdb.Get(ctx, key).Bytes()
+	if errors.Is(err, redis.Nil) {
+		return Session{}, ErrNoSession
+	}
+	if err != nil {
+		return Session{}, fmt.Errorf("read session: %w", err)
+	}
+	var session Session
+	if err := json.Unmarshal(data, &session); err != nil {
+		return Session{}, fmt.Errorf("decode session: %w", err)
+	}
+	return session, nil
+}
+
+// Delete ends one session. Ending a session that is already gone is not an error.
+func (s *SessionStore) Delete(ctx context.Context, token string) error {
+	hash := HashToken(token)
+	session, err := s.read(ctx, SessionKey(hash))
+	if errors.Is(err, ErrNoSession) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	_, err = s.rdb.TxPipelined(ctx, func(tx redis.Pipeliner) error {
+		tx.Del(ctx, SessionKey(hash))
+		tx.SRem(ctx, UserSessionsKey(session.UserID), hex.EncodeToString(hash))
+		return nil
+	})
+	if err != nil {
+		return fmt.Errorf("delete session: %w", err)
+	}
+	return nil
+}
+
+// A script runs inside Redis with nothing in between, so a login happening at
+// the same moment cannot slip a session past "sign out everywhere".
+var deleteAllScript = redis.NewScript(`
+for _, hash in ipairs(redis.call("SMEMBERS", KEYS[1])) do
+  redis.call("DEL", ARGV[1] .. hash)
+end
+return redis.call("DEL", KEYS[1])
+`)
+
+// DeleteAllForUser ends every web session of one user.
+func (s *SessionStore) DeleteAllForUser(ctx context.Context, userID uuid.UUID) error {
+	err := deleteAllScript.Run(ctx, s.rdb, []string{UserSessionsKey(userID)}, SessionKey(nil)).Err()
+	if err != nil {
+		return fmt.Errorf("delete sessions: %w", err)
+	}
+	return nil
+}
