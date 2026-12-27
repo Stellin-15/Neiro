@@ -1,0 +1,31 @@
+# Testing
+
+## The rule
+No behaviour changes without a test. A bug fix starts with a test that fails.
+
+## Layers
+| Layer | Tool | Covers | Runs |
+|---|---|---|---|
+| Unit | Go `testing`, Vitest | Business rules, no network | Locally and CI |
+| Integration | testcontainers-go | Handlers and SQL against real Postgres and Redis | Locally (Docker) and CI |
+| End to end | Playwright | Login, upload, play | CI, from stage 3 |
+| Load | k6 | Latency and errors under load | By hand, see scaling.md |
+
+- Test audio is generated with ffmpeg during the test. No music is committed.
+- Outside services (YouTube, MusicBrainz) are faked. CI never calls them.
+- Every private resource has a test that another user gets 404.
+- Every endpoint has a test that a signed-out request gets 401.
+
+## One command
+```bash
+bash scripts/check.sh
+```
+It runs the docs checks, the secret scan, and lint, tests and build for each part that exists.
+CI runs the same script, so local and CI results agree. Locally a missing scanner is a warning;
+in CI it is a failure.
+
+## Keeping it free
+- Run `check.sh` locally first; the pre-push hook does this (`git config core.hooksPath .githooks`).
+- CI uses GitHub's standard runners, which are free for public repositories. Private repositories
+  get a monthly allowance, so there the workflow's path filters and cancelling of old runs matter.
+- Load tests at large tiers are the only planned cost; run them briefly and delete the servers.
