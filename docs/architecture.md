@@ -36,6 +36,8 @@ A feature package does not import another feature's internals; it uses a small i
    Local disk first; object storage later. The database stores keys, never absolute paths.
 
 ## Data model
+Column types, indexes and migrations are in [database.md](database.md).
+
 All ids are UUIDs. All tables have `created_at`. Times are `timestamptz` in UTC.
 
 | Table | Main columns and constraints |
