@@ -46,7 +46,7 @@ All ids are UUIDs. All tables have `created_at`. Times are `timestamptz` in UTC.
 | device_tokens | user_id, token_hash (unique), device_name, platform, last_used_at, revoked_at |
 | artists | name, name_key (unique, normalised), musicbrainz_id |
 | albums | artist_id, title, year, artwork_hash; unique (artist_id, lower(title)) |
-| tracks | title, album_id, duration_ms, file_key, mime_type, size_bytes, checksum (unique), source_url, source_key, artwork_hash, added_by, updated_at |
+| tracks | title, album_id, duration_ms, file_key, mime_type, size_bytes, checksum (unique), source_url, source_key, artwork_hash, added_by, updated_at, edited_fields (never overwritten by jobs) |
 | track_artists | track_id, artist_id, position, role (main, featured) |
 | genres, track_genres | name (unique); track_id, genre_id |
 | playlists | owner_id, name, version, updated_at |
