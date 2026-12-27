@@ -25,9 +25,9 @@ understanding matters as much as shipping.
 - The owner is assumed new to Go. Explain why before writing code, including the main alternative.
 - Work on one stage at a time, in small steps that each run. Do not start a stage until the
   previous "done when" is met.
-- The owner writes the core parts first: **auth, streaming, caching, ranking**. Tasks marked
-  `[you]` in a spec are theirs: explain, review and test, but do not write them unless asked.
-  Tasks marked `[agent]` are yours. The owner reviews and merges every pull request.
+- The owner asked Claude to write all the code, including the parts specs mark `[you]`. The owner
+  learns by reviewing each pull request against `docs/explained/`, and merges every one.
+- Keep going one pull request at a time; ask when a decision is theirs. Update docs with the code.
 
 ## The development cycle
 1. New feature: use the `new-feature` skill (read specs, write plan, review, approve, build).
@@ -59,7 +59,8 @@ Web first, then Android. iPhone app later (it cannot be tested yet); iPhone user
 ## Current status
 Stage 1: API skeleton built. Passwords and tokens (PR 3) written by Claude at the owner's request, for the owner to review.
 Database, queries and connection pool built (PR 2). Login and sessions built (PR 4; written by Claude at the owner's request).
-Login is rate limited. Next: invites and `owner create` (PR 5).
+Login is rate limited. Invites and `owner create` built (PR 5).
+Next: upload and track list (PR 6).
 When Caddy arrives (PR 10), set `NEIRO_TRUSTED_PROXIES`, or everyone shares one address limit.
 Stage 0 (the server) runs in parallel, an agreed exception to the one-stage rule.
 Plans are in `docs/design/`.
