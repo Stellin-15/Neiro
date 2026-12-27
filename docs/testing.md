@@ -11,7 +11,8 @@ No behaviour changes without a test. A bug fix starts with a test that fails.
 | End to end | Playwright | Login, upload, play | CI, from stage 3 |
 | Load | k6 | Latency and errors under load | By hand, see scaling.md |
 
-- Test audio is generated with ffmpeg during the test. No music is committed.
+- Test audio is generated with ffmpeg during the test. No music is committed. Upload tests need
+  `ffmpeg` and `ffprobe` installed; without them they are skipped locally and fail in CI.
 - Outside services (YouTube, MusicBrainz) are faked. CI never calls them.
 - Every private resource has a test that another user gets 404.
 - Every endpoint has a test that a signed-out request gets 401.
