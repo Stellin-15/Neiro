@@ -51,6 +51,9 @@ Tokens sit after `#` so they are never sent in a URL or written to server logs.
 - **Accept:** in one transaction, mark the invite used only if unused, unexpired and unrevoked,
   then create the user. Two simultaneous accepts create one account.
 
+Signed-out requests (login, accept, reset) have no CSRF token yet. They require a same-origin
+`Origin` and a JSON body instead.
+
 ## Frontend logic
 - On start call `GET /auth/me`; 401 shows login, keeping the page asked for.
 - Any later 401 clears cached data and returns to login.
