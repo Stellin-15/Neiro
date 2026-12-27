@@ -56,6 +56,7 @@ Dell Inspiron 5000, 16 GB RAM, 1 TB hard disk, reached over Tailscale.
 Web first, then Android. iPhone app later (it cannot be tested yet); iPhone users use the web app.
 
 ## Current status
-Stage 1: API skeleton built. Next: database (PR 2); the owner starts passwords and tokens (PR 3).
+Stage 1: API skeleton built. Passwords and tokens (PR 3) written by Claude at the owner's request, for the owner to review.
+Next: database (PR 2), then login and sessions (PR 4).
 Stage 0 (the server) runs in parallel, an agreed exception to the one-stage rule.
 Plans are in `docs/design/`.
