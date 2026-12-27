@@ -75,6 +75,7 @@ jobs:
       - name: Build and start
         run: |
           export POSTGRES_PASSWORD="$(openssl rand -hex 16)"
+          echo "POSTGRES_PASSWORD=$POSTGRES_PASSWORD" >> "$GITHUB_ENV" # later steps need it
           docker compose -f deploy/compose/compose.yaml up --build --detach --wait ||
             { docker compose -f deploy/compose/compose.yaml logs; exit 1; }
 
@@ -83,6 +84,16 @@ jobs:
           body=$(curl --fail --silent --show-error http://127.0.0.1:8080/readyz)
           echo "$body"
           ! grep -q '"down"' <<<"$body"
+
+      - name: Create an owner and sign in
+        run: |
+          password="ci-$(openssl rand -hex 12)"
+          printf 'ci@example.com\nCI\n%s\n' "$password" |
+            docker compose -f deploy/compose/compose.yaml exec -T api api owner create
+          curl --fail --silent --show-error --output /dev/null \
+            -H "Content-Type: application/json" -H "Origin: http://localhost:8080" \
+            -d "{\"email\":\"ci@example.com\",\"password\":\"$password\"}" \
+            http://127.0.0.1:8080/api/v1/auth/login
 
       - name: Scan the image
         uses: aquasecurity/trivy-action@v0.36.0
