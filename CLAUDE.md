@@ -1,0 +1,60 @@
+# Neiro
+
+Neiro (音色, "tone colour") is a self-hosted music player for its owner and invited users.
+It is also a learning project: the owner wants to grow toward principal engineer, so
+understanding matters as much as shipping.
+
+## Where things are
+- `docs/product.md`: who it is for, scope, screens, flows
+- `docs/architecture.md`: services, layout, data model, pooling, caching, queues
+- `docs/conventions.md`: API, code, logging, branches, commits
+- `docs/security.md`: rules every change must keep
+- `docs/testing.md`: what to test and how to run it
+- `docs/scaling.md`: user tiers from 50 to 25,000
+- `docs/specs/`: one file per flow. **Code is written from these.**
+- `docs/adr/`: decisions already made. `docs/design/`: feature plans.
+
+## Never commit secrets
+- No passwords, tokens, keys, cookies or `.env` files. Use `.env.example` with fake values.
+- No music, artwork, database dumps or personal network names (including the real `*.ts.net` name).
+- This applies to code, tests, docs, logs and commit messages.
+- If a secret is committed, say so at once: it must be rotated, not just deleted.
+
+## How to work with the owner
+- The owner is assumed new to Go. Explain why before writing code, including the main alternative.
+- Work on one stage at a time, in small steps that each run. Do not start a stage until the
+  previous "done when" is met.
+- The owner writes the core parts first: **auth, streaming, caching, ranking**. Tasks marked
+  `[you]` in a spec are theirs: explain, review and test, but do not write them unless asked.
+  Tasks marked `[agent]` are yours. The owner reviews and merges every pull request.
+
+## The development cycle
+1. New feature: use the `new-feature` skill (read specs, write plan, review, approve, build).
+2. Bug: use the `fix-bug` skill (reproduce with a failing test first).
+3. Before saying something works: use the `check` skill (`bash scripts/check.sh`).
+4. Pull request: use the `open-pr` skill.
+
+If code and a spec disagree, stop and ask. Change the spec in the same pull request as the code.
+
+## Rules
+- Every change in behaviour comes with tests. Run them before saying it works.
+- Commit often: one logical change per commit, each leaving the project working.
+- Never push to `main`. Branch, open a pull request, and merge only when checks pass.
+- Check current documentation before using a library's API or pinning a version.
+- Record significant decisions in `docs/adr/NNN-title.md` (context, options, decision, consequences).
+- Keep "Current status" below up to date.
+
+## Stack
+Go (chi, pgx/pgxpool, sqlc, goose, asynq, slog) · PostgreSQL · Redis · React, Vite, TypeScript,
+TanStack Query, Tailwind · React Native with Expo · OpenAPI · yt-dlp, ffmpeg ·
+Docker Compose, later k3s · GitHub Actions.
+
+One Go module, two programs (`api`, `worker`). No microservices.
+
+## Server and clients
+Dell Inspiron 5000, 16 GB RAM, 1 TB hard disk, reached over Tailscale.
+Web first, then Android. iPhone app later (it cannot be tested yet); iPhone users use the web app.
+
+## Current status
+Product docs and specs written. No application code yet.
+Next: `docs/specs/00-server-setup.md` (stage 0).
