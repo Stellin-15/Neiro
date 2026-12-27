@@ -4,3 +4,8 @@
 # Scripts must keep Unix line endings
 *.sh text eol=lf
 .githooks/* text eol=lf
+
+# gofmt expects Unix line endings
+*.go text eol=lf
+go.mod text eol=lf
+go.sum text eol=lf
