@@ -25,7 +25,7 @@
 - A backup counts only after a restore test. Record it in `docs/runbooks/restore.md`.
 
 ## CI and delivery
-- From stage 1, every pull request runs `scripts/check.sh`, then builds and scans images.
+- From stage 1, every pull request runs `scripts/check.sh`, then, once Dockerfiles exist, builds and scans images.
 - Stage 7: a merge to `main` builds images tagged with the commit and pushes them to the registry.
   The laptop **pulls** (no inbound access). Run migrations, start, check `/readyz`, roll back to the
   previous tag on failure.
