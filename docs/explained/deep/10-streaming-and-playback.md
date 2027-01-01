@@ -70,7 +70,11 @@ on each time update:
 client: id = uuid(); add to local queue; send; remove on success
 server: INSERT ... ON CONFLICT (id) DO NOTHING
 ```
-On tab close, `navigator.sendBeacon` can still deliver.
+On tab close, `fetch(..., {keepalive: true})` can still deliver. `navigator.sendBeacon` would not
+work here: it cannot set the CSRF header.
+
+The whole batch is one statement, `INSERT ... SELECT FROM jsonb_to_recordset(...)`, so 100 events
+cost one round trip to the database. See `queries/playback.sql`.
 
 ## In other systems
 | System | What differs |

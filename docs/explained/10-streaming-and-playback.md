@@ -1,6 +1,6 @@
-# 10 · Streaming and playback (stream endpoint built; player and history planned)
+# 10 · Streaming and playback (streaming and play events built; player planned)
 
-Spec: [04](../specs/04-playback.md). Code: `internal/library/stream.go`.
+Spec: [04](../specs/04-playback.md). Code: `internal/library/stream.go`, `internal/playback`.
 
 ## Range requests
 The player does not fetch a whole file before starting.
@@ -53,7 +53,8 @@ server: INSERT ... ON CONFLICT (id) DO NOTHING
 If the reply is lost the client sends again, and the same id means it counts once. This is an
 **idempotency key**. `ms_played` is time heard, not position. Skipped: moved on before 30 seconds
 or half. The server takes the user from the session, never the body, and clamps impossible values:
-**never trust client data**.
+**never trust client data**. One bad event is ignored rather than refusing the batch, or the client
+would retry it forever and block everything behind it (a **poison message**).
 
 ## Failures
 Network drop: retry from the same place three times, then pause. Missing file: skip, but stop after
