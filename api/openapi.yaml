@@ -194,6 +194,70 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
         "429": { $ref: "#/components/responses/RateLimited" }
+  /api/v1/uploads:
+    post:
+      summary: Add a music file
+      security: [{ cookie: [], csrf: [] }, { bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        "201":
+          description: The new track
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Track" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "409":
+          description: Already in the library; error.track_id names it
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "415": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "507": { $ref: "#/components/responses/Error" }
+  /api/v1/tracks:
+    get:
+      summary: Tracks, newest first
+      security: [{ cookie: [] }, { bearer: [] }]
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, default: 50, maximum: 200 } }
+        - { name: cursor, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: One page
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_cursor]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/Track" } }
+                  next_cursor: { type: [string, "null"] }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+  /api/v1/tracks/{id}:
+    get:
+      summary: One track
+      security: [{ cookie: [] }, { bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: The track
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Track" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
 components:
   securitySchemes:
     cookie: { type: apiKey, in: cookie, name: __Host-neiro_session }
@@ -226,6 +290,27 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
   schemas:
+    Track:
+      type: object
+      required: [id, title, artists, album, duration_ms, mime_type, added_by, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        artists:
+          type: array
+          items:
+            type: object
+            required: [id, name, role]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              role: { type: string, enum: [main, featured] }
+        album: { type: [string, "null"] }
+        duration_ms: { type: integer }
+        mime_type: { type: string }
+        added_by: { type: string, format: uuid }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
     Invite:
       type: object
       required: [id, email, expires_at]

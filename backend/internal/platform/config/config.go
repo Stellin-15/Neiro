@@ -24,12 +24,16 @@ type Config struct {
 	PublicURL string
 	// TrustedProxies are the networks whose X-Forwarded-For we believe.
 	TrustedProxies []netip.Prefix
+	StorageDir     string
+	MaxUploadBytes int64
+	MinFreeBytes   uint64 // uploads stop below this
 }
 
 // Load reads settings through getenv (os.Getenv in production, a map in tests)
 // and fails on the first bad value, so a mistake shows up at startup.
 func Load(getenv func(string) string) (Config, error) {
-	cfg := Config{HTTPAddr: ":8080", LogLevel: slog.LevelInfo, DBMaxConns: 10, PublicURL: "http://localhost:8080"}
+	cfg := Config{HTTPAddr: ":8080", LogLevel: slog.LevelInfo, DBMaxConns: 10, PublicURL: "http://localhost:8080",
+		StorageDir: "/data/music", MaxUploadBytes: 200 << 20, MinFreeBytes: 10 << 30}
 
 	if v := getenv("NEIRO_HTTP_ADDR"); v != "" {
 		cfg.HTTPAddr = v
@@ -65,6 +69,23 @@ func Load(getenv func(string) string) (Config, error) {
 			}
 			cfg.TrustedProxies = append(cfg.TrustedProxies, prefix)
 		}
+	}
+	if v := getenv("NEIRO_STORAGE_DIR"); v != "" {
+		cfg.StorageDir = v
+	}
+	if v := getenv("NEIRO_MAX_UPLOAD_BYTES"); v != "" {
+		n, err := strconv.ParseInt(v, 10, 64)
+		if err != nil || n < 1 {
+			return Config{}, fmt.Errorf("NEIRO_MAX_UPLOAD_BYTES: %q is not a positive number", v)
+		}
+		cfg.MaxUploadBytes = n
+	}
+	if v := getenv("NEIRO_MIN_FREE_BYTES"); v != "" {
+		n, err := strconv.ParseUint(v, 10, 64)
+		if err != nil {
+			return Config{}, fmt.Errorf("NEIRO_MIN_FREE_BYTES: %q is not a number", v)
+		}
+		cfg.MinFreeBytes = n
 	}
 	// These have no sensible default, and they hold passwords.
 	for name, field := range map[string]*string{

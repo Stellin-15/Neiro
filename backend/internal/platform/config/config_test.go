@@ -49,6 +49,8 @@ func TestLoadRefusesBadValues(t *testing.T) {
 		"slash":   {"NEIRO_PUBLIC_URL": "https://host/"},
 		"no host": {"NEIRO_PUBLIC_URL": "host"},
 		"proxy":   {"NEIRO_TRUSTED_PROXIES": "caddy"},
+		"upload":  {"NEIRO_MAX_UPLOAD_BYTES": "0"},
+		"free":    {"NEIRO_MIN_FREE_BYTES": "-1"},
 	} {
 		if _, err := Load(with(values)); err == nil {
 			t.Errorf("%s: expected an error", name)

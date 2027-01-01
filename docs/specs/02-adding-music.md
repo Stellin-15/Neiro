@@ -12,7 +12,9 @@ its details. Tables: tracks, artists, albums, track_artists, genres, downloads.
 ## Endpoints
 | Method and path | Request | Success | Errors |
 |---|---|---|---|
-| POST /uploads | multipart `file` | 201 track | 400, 409 duplicate (with `track_id`), 413, 415, 429 |
+| POST /uploads | multipart `file` | 201 track | 400, 409 duplicate (with `track_id`), 413, 415, 429, 507 disk nearly full |
+| GET /tracks | cursor, limit | 200, newest first | 400 |
+| GET /tracks/{id} | | 200 track | 404 |
 | POST /downloads | url | 202 download; 200 if already there | 400 not a YouTube video link, 429 |
 | GET /downloads | cursor | own downloads (owner: all) | |
 | POST /downloads/{id}/retry | | 202 | 404, 409 not failed |
@@ -29,7 +31,7 @@ its details. Tables: tracks, artists, albums, track_artists, genres, downloads.
 4. Read tags. Fall back to the file name for the title and "Unknown artist".
 5. Store under a server-made key `audio/<2 chars>/<track id>.<ext>`, then insert the rows in one
    transaction. If the insert fails, delete the file.
-6. Add `fetch_metadata`.
+6. Add `fetch_metadata` (stage 2, when the queue exists).
 
 ## Download logic
 **api:** accept `youtube.com`, `www.`, `m.`, `music.youtube.com` and `youtu.be`. Extract the video

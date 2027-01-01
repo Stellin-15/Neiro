@@ -1,6 +1,7 @@
 # 7 · Uploads and storage, in depth
 
-[Overview](../07-uploads-and-storage.md) · Go below is a sketch.
+[Overview](../07-uploads-and-storage.md) · Go below is simplified; the real code is in
+`internal/library/service.go`.
 
 ## What an upload looks like on the wire
 `multipart/form-data`: the body is split into parts by a boundary string, each with its own headers

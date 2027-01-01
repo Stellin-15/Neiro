@@ -24,6 +24,7 @@ const (
 	CodeUnsupportedMedia = "unsupported_media"
 	CodeRateLimited      = "rate_limited"
 	CodeInternal         = "internal"
+	CodeNoSpace          = "insufficient_storage"
 )
 
 const maxBody = 1 << 20 // 1 MiB; uploads do not use DecodeJSON
@@ -51,6 +52,7 @@ type errorBody struct {
 	Message   string            `json:"message"`
 	RequestID string            `json:"request_id"`
 	Fields    map[string]string `json:"fields,omitempty"`
+	TrackID   string            `json:"track_id,omitempty"`
 }
 
 // WriteError sends the standard error shape. message is shown to users, so
@@ -70,6 +72,16 @@ func WriteInvalid(w http.ResponseWriter, r *http.Request, fields map[string]stri
 		Message:   "some fields are not valid",
 		RequestID: logging.FromContext(r.Context()).RequestID,
 		Fields:    fields,
+	}})
+}
+
+// WriteDuplicate sends a 409 that names the track already there.
+func WriteDuplicate(w http.ResponseWriter, r *http.Request, message, trackID string) {
+	WriteJSON(w, http.StatusConflict, map[string]errorBody{"error": {
+		Code:      CodeConflict,
+		Message:   message,
+		RequestID: logging.FromContext(r.Context()).RequestID,
+		TrackID:   trackID,
 	}})
 }
 

@@ -14,11 +14,13 @@ import (
 	"time"
 
 	"github.com/Stellin-15/Neiro/backend/internal/auth"
+	"github.com/Stellin-15/Neiro/backend/internal/library"
 	"github.com/Stellin-15/Neiro/backend/internal/platform/config"
 	"github.com/Stellin-15/Neiro/backend/internal/platform/health"
 	"github.com/Stellin-15/Neiro/backend/internal/platform/logging"
 	"github.com/Stellin-15/Neiro/backend/internal/platform/postgres"
 	"github.com/Stellin-15/Neiro/backend/internal/platform/redisx"
+	"github.com/Stellin-15/Neiro/backend/internal/storage"
 )
 
 func main() {
@@ -83,14 +85,26 @@ func run() error {
 	if command == "owner create" {
 		return createOwner(ctx, service, os.Stdin, os.Stdout)
 	}
+	store, err := storage.NewLocal(cfg.StorageDir)
+	if err != nil {
+		return fmt.Errorf("open storage: %w", err)
+	}
+	limiter := auth.NewRateLimiter(durable, "neiro:v1:limit:")
 	router := newRouter(logger, checks...)
-	auth.NewHandlers(auth.HandlerConfig{
+	accounts := auth.NewHandlers(auth.HandlerConfig{
 		Service:        service,
-		Limiter:        auth.NewRateLimiter(durable, "neiro:v1:limit:"),
+		Limiter:        limiter,
 		Origin:         cfg.PublicURL,
 		TrustedProxies: cfg.TrustedProxies,
 		Logger:         logger,
-	}).Register(router)
+	})
+	accounts.Register(router)
+	library.NewHandlers(library.HandlerConfig{
+		Service:  library.NewService(pool, store, cfg.MinFreeBytes),
+		Limiter:  limiter,
+		MaxBytes: cfg.MaxUploadBytes,
+		Logger:   logger,
+	}).Register(router, accounts.Authenticate)
 
 	server := &http.Server{
 		Addr:              cfg.HTTPAddr,

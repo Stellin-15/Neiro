@@ -16,6 +16,7 @@
 | 413 | too_large | Upload over the limit |
 | 415 | unsupported_media | Not an accepted audio type |
 | 429 | rate_limited | Send `Retry-After` |
+| 507 | insufficient_storage | Disk nearly full |
 | 500 | internal | Log the detail; never return it |
 
 - Lists: `?limit=` (default 50, max 200) and `?cursor=`. Reply `{"items": [], "next_cursor": null}`.
