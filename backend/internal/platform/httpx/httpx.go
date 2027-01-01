@@ -47,9 +47,10 @@ func WriteJSON(w http.ResponseWriter, status int, v any) {
 }
 
 type errorBody struct {
-	Code      string `json:"code"`
-	Message   string `json:"message"`
-	RequestID string `json:"request_id"`
+	Code      string            `json:"code"`
+	Message   string            `json:"message"`
+	RequestID string            `json:"request_id"`
+	Fields    map[string]string `json:"fields,omitempty"`
 }
 
 // WriteError sends the standard error shape. message is shown to users, so
@@ -59,6 +60,16 @@ func WriteError(w http.ResponseWriter, r *http.Request, status int, code, messag
 		Code:      code,
 		Message:   message,
 		RequestID: logging.FromContext(r.Context()).RequestID,
+	}})
+}
+
+// WriteInvalid sends a 400 with a message for each field that is wrong.
+func WriteInvalid(w http.ResponseWriter, r *http.Request, fields map[string]string) {
+	WriteJSON(w, http.StatusBadRequest, map[string]errorBody{"error": {
+		Code:      CodeInvalidRequest,
+		Message:   "some fields are not valid",
+		RequestID: logging.FromContext(r.Context()).RequestID,
+		Fields:    fields,
 	}})
 }
 

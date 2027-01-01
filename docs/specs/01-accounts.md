@@ -53,6 +53,7 @@ Tokens sit after `#` so they are never sent in a URL or written to server logs.
 
 Signed-out requests (login, accept, reset) have no CSRF token yet. They require a same-origin
 `Origin` and a JSON body instead.
+Device login is the exception to the `Origin` rule: phones send none, and it sets no cookie.
 
 ## Frontend logic
 - On start call `GET /auth/me`; 401 shows login, keeping the page asked for.

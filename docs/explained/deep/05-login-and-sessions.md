@@ -2,7 +2,7 @@
 
 [Overview](../05-login-and-sessions.md) · Code: `backend/internal/auth/session.go`
 
-The Go below that is not in `session.go` is a sketch to show the logic.
+The Go below is shortened to show the logic; the files in `backend/internal/auth/` are the truth.
 
 ## `Create`, line by line
 ```go
@@ -20,7 +20,7 @@ s.rdb.TxPipelined(ctx, func(tx) error {
 other command runs between them. A Redis transaction does not roll back a command that fails while
 executing; it guarantees they run together.
 
-## `Get` (to build)
+## `Get`
 ```go
 data, err := rdb.Get(ctx, SessionKey(HashToken(token))).Bytes()
 if errors.Is(err, redis.Nil) { return Session{}, ErrNoSession }

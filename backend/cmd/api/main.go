@@ -12,7 +12,9 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/Stellin-15/Neiro/backend/internal/auth"
 	"github.com/Stellin-15/Neiro/backend/internal/platform/config"
+	"github.com/Stellin-15/Neiro/backend/internal/platform/db"
 	"github.com/Stellin-15/Neiro/backend/internal/platform/health"
 	"github.com/Stellin-15/Neiro/backend/internal/platform/logging"
 	"github.com/Stellin-15/Neiro/backend/internal/platform/postgres"
@@ -73,9 +75,22 @@ func run() error {
 		{Name: "redis_cache", Run: func(ctx context.Context) error { return cache.Ping(ctx).Err() }, Optional: true},
 	}
 
+	service, err := auth.NewService(db.New(pool), auth.NewSessionStore(durable, nil))
+	if err != nil {
+		return err
+	}
+	router := newRouter(logger, checks...)
+	auth.NewHandlers(auth.HandlerConfig{
+		Service:        service,
+		Limiter:        auth.NewRateLimiter(durable, "neiro:v1:limit:"),
+		Origin:         cfg.PublicURL,
+		TrustedProxies: cfg.TrustedProxies,
+		Logger:         logger,
+	}).Register(router)
+
 	server := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           newRouter(logger, checks...),
+		Handler:           router,
 		ReadHeaderTimeout: 5 * time.Second,
 		IdleTimeout:       2 * time.Minute,
 		// No WriteTimeout: it would cut off long audio streams.

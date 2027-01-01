@@ -41,7 +41,11 @@ Alternative: security questions, which are guessable. Avoid them.
 Set `disabled_at` and end all sessions and tokens. This is a **soft delete**: their tracks stay and
 it can be undone. The last owner cannot be disabled.
 
-## Rate limiting
+## Rate limiting (built for login)
+See `ratelimit.go`. Counting and expiry run as one Redis script, so a crash cannot leave a counter
+that never expires. The client address is read by `httpx.ClientAddress`, taking
+`X-Forwarded-For` from the right and only from trusted proxies.
+
 ```
 key = neiro:v1:limit:login:{email}
 count = INCR key; if count == 1: EXPIRE key 60s

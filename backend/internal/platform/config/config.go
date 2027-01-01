@@ -5,7 +5,10 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"net/netip"
+	"net/url"
 	"strconv"
+	"strings"
 )
 
 // Config holds every setting the program needs.
@@ -16,12 +19,17 @@ type Config struct {
 	DBMaxConns      int32
 	RedisCacheURL   string
 	RedisDurableURL string
+	// PublicURL is the address browsers use. Requests that change data must
+	// come from it.
+	PublicURL string
+	// TrustedProxies are the networks whose X-Forwarded-For we believe.
+	TrustedProxies []netip.Prefix
 }
 
 // Load reads settings through getenv (os.Getenv in production, a map in tests)
 // and fails on the first bad value, so a mistake shows up at startup.
 func Load(getenv func(string) string) (Config, error) {
-	cfg := Config{HTTPAddr: ":8080", LogLevel: slog.LevelInfo, DBMaxConns: 10}
+	cfg := Config{HTTPAddr: ":8080", LogLevel: slog.LevelInfo, DBMaxConns: 10, PublicURL: "http://localhost:8080"}
 
 	if v := getenv("NEIRO_HTTP_ADDR"); v != "" {
 		cfg.HTTPAddr = v
@@ -40,6 +48,23 @@ func Load(getenv func(string) string) (Config, error) {
 			return Config{}, fmt.Errorf("NEIRO_DB_MAX_CONNS: %q is not a positive number", v)
 		}
 		cfg.DBMaxConns = int32(n)
+	}
+	if v := getenv("NEIRO_PUBLIC_URL"); v != "" {
+		cfg.PublicURL = v
+	}
+	// It is compared with the Origin header, which has no path or final slash.
+	u, err := url.Parse(cfg.PublicURL)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.Scheme+"://"+u.Host != cfg.PublicURL {
+		return Config{}, fmt.Errorf("NEIRO_PUBLIC_URL: want scheme://host, got %q", cfg.PublicURL)
+	}
+	if v := getenv("NEIRO_TRUSTED_PROXIES"); v != "" {
+		for _, item := range strings.Split(v, ",") {
+			prefix, err := netip.ParsePrefix(strings.TrimSpace(item))
+			if err != nil {
+				return Config{}, fmt.Errorf("NEIRO_TRUSTED_PROXIES: %w", err)
+			}
+			cfg.TrustedProxies = append(cfg.TrustedProxies, prefix)
+		}
 	}
 	// These have no sensible default, and they hold passwords.
 	for name, field := range map[string]*string{
