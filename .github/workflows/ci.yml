@@ -112,6 +112,9 @@ jobs:
             "http://127.0.0.1:8080/api/v1/tracks/$id/stream")
           test "$status" = 206
           cmp "$RUNNER_TEMP/part" <(head -c 100 "$RUNNER_TEMP/tone.mp3")
+          curl --fail --silent --show-error -H "Authorization: Bearer $token" -H "Content-Type: application/json" \
+            -d "{\"events\":[{\"id\":\"$(uuidgen)\",\"track_id\":\"$id\",\"started_at\":\"$(date -u +%FT%TZ)\",\"ms_played\":1000,\"skipped\":false,\"source\":\"library\"}]}" \
+            http://127.0.0.1:8080/api/v1/plays | jq -e '.accepted == 1'
 
       - name: Scan the image
         uses: aquasecurity/trivy-action@v0.36.0
