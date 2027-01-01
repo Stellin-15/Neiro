@@ -20,6 +20,7 @@ import (
 	"github.com/Stellin-15/Neiro/backend/internal/platform/logging"
 	"github.com/Stellin-15/Neiro/backend/internal/platform/postgres"
 	"github.com/Stellin-15/Neiro/backend/internal/platform/redisx"
+	"github.com/Stellin-15/Neiro/backend/internal/playback"
 	"github.com/Stellin-15/Neiro/backend/internal/storage"
 )
 
@@ -105,6 +106,8 @@ func run() error {
 		MaxBytes: cfg.MaxUploadBytes,
 		Logger:   logger,
 	}).Register(router, accounts.Authenticate)
+
+	playback.NewHandlers(playback.NewService(pool), logger).Register(router, accounts.Authenticate)
 
 	server := &http.Server{
 		Addr:              cfg.HTTPAddr,
