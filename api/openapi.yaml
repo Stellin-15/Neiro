@@ -276,6 +276,35 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
         "416": { description: The range is outside the file }
+  /api/v1/plays:
+    post:
+      summary: Record listens; safe to send again
+      security: [{ cookie: [], csrf: [] }, { bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [events]
+              additionalProperties: false
+              properties:
+                events: { type: array, maxItems: 100, items: { $ref: "#/components/schemas/PlayEvent" } }
+      responses:
+        "200":
+          description: ignored counts repeats, unknown tracks and bad events
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accepted, ignored]
+                properties:
+                  accepted: { type: integer }
+                  ignored: { type: integer }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
 components:
   securitySchemes:
     cookie: { type: apiKey, in: cookie, name: __Host-neiro_session }
@@ -308,6 +337,18 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
   schemas:
+    PlayEvent:
+      type: object
+      required: [id, track_id, started_at, ms_played, skipped, source]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        track_id: { type: string, format: uuid }
+        started_at: { type: string, format: date-time }
+        ms_played: { type: integer, minimum: 0 }
+        skipped: { type: boolean }
+        source: { type: string, enum: [library, search, playlist, album, recommendation] }
+        context_id: { type: [string, "null"], format: uuid }
     Track:
       type: object
       required: [id, title, artists, album, duration_ms, mime_type, added_by, created_at, updated_at]

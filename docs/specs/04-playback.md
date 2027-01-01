@@ -38,6 +38,9 @@ A play event: id (client UUID), track_id, started_at, ms_played, skipped, source
 - `skipped` is true when the user moves on before 30 s or half the track, whichever is shorter.
 - Insert with `ON CONFLICT (id) DO NOTHING`, so resending is safe. Ignore unknown tracks. Clamp
   ms_played to the duration and future times to now. The user comes from the session, never the body.
+- A single bad event (unknown source, negative time, missing id or start) is ignored, not an error,
+  so it cannot block the client's queue. More than 100 events is a 400.
+- Stage 1 has `POST /plays` only. Playback state and resume arrive in stage 3.
 
 ## Frontend logic
 - One player instance for the whole app, a state machine:

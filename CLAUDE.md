@@ -62,7 +62,8 @@ Database, queries and connection pool built (PR 2). Login and sessions built (PR
 Login is rate limited. Invites and `owner create` built (PR 5).
 Upload and track list built (PR 6).
 Streaming built (PR 7).
-Next: play history (PR 8).
+Play history built (PR 8); resume position waits for stage 3.
+Next: backup script and web pages.
 When Caddy arrives (PR 10), set `NEIRO_TRUSTED_PROXIES`, or everyone shares one address limit.
 Stage 0 (the server) runs in parallel, an agreed exception to the one-stage rule.
 Plans are in `docs/design/`.
