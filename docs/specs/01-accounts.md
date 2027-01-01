@@ -17,6 +17,9 @@ Rules in [security.md](../security.md). Tables: users, invites, password_resets,
 
 Tokens sit after `#` so they are never sent in a URL or written to server logs.
 
+No email is ever sent. An address is only the name someone signs in with; links are passed on by
+the owner.
+
 ## Endpoints
 | Method and path | Who | Request | Success | Errors |
 |---|---|---|---|---|
@@ -28,7 +31,7 @@ Tokens sit after `#` so they are never sent in a URL or written to server logs.
 | GET /auth/invites | owner | | 200 pending invites | |
 | DELETE /auth/invites/{id} | owner | | 204 | 404 |
 | POST /auth/invites/lookup | anyone | token | 200 email | 404 |
-| POST /auth/accept | anyone | token, display_name, password | 201 user; cookie | 400, 404, 429 |
+| POST /auth/accept | anyone | token, display_name, password | 201 user; cookie | 400, 404, 409 email taken, 429 |
 | GET /auth/devices | user | | 200 devices | |
 | DELETE /auth/devices/{id} | user | | 204 | 404 |
 | PATCH /auth/me | user | display_name, or current_password and new_password | 200 | 400, 401 |

@@ -1,6 +1,7 @@
-# 6 · Invites and accounts (planned; queries built)
+# 6 · Invites and accounts (invites built; reset and disable planned)
 
-Spec: [01](../specs/01-accounts.md). Queries: `queries/users.sql`, `invites.sql`, `devices.sql`.
+Spec: [01](../specs/01-accounts.md). Code: `internal/auth/invites.go`, `invite_handlers.go`,
+`cmd/api/owner.go`. Queries: `queries/users.sql`, `invites.sql`.
 
 ## First owner
 Nobody can invite the first user, so it is a command on the server:
