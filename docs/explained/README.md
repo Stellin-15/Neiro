@@ -20,7 +20,7 @@ Each chapter is a short overview with a link to its [deep dive](deep/README.md).
 | 7 | [Uploads and file storage](07-uploads-and-storage.md) | Partly built |
 | 8 | [YouTube downloads and job queues](08-downloads-and-queues.md) | Planned |
 | 9 | [Library, search, playlists and likes](09-library-search-playlists.md) | Planned |
-| 10 | [Streaming and playback](10-streaming-and-playback.md) | Planned |
+| 10 | [Streaming and playback](10-streaming-and-playback.md) | Partly built |
 | 11 | [The web app](11-web-app.md) | Planned |
 | 12 | [The phone app and offline](12-phone-and-offline.md) | Planned |
 | 13 | [Recommendations](13-recommendations.md) | Planned |

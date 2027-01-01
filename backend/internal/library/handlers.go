@@ -43,6 +43,8 @@ func (h *Handlers) Register(r chi.Router, signIn func(http.Handler) http.Handler
 		r.Post("/api/v1/uploads", h.upload)
 		r.Get("/api/v1/tracks", h.list)
 		r.Get("/api/v1/tracks/{id}", h.get)
+		r.Get("/api/v1/tracks/{id}/stream", h.stream)
+		r.Head("/api/v1/tracks/{id}/stream", h.stream)
 	})
 }
 

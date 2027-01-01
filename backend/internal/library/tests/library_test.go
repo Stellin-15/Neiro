@@ -20,6 +20,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
 
 	"github.com/Stellin-15/Neiro/backend/internal/auth"
 	"github.com/Stellin-15/Neiro/backend/internal/library"
@@ -35,6 +36,9 @@ type app struct {
 	router *chi.Mux
 	pool   *pgxpool.Pool
 	root   string
+	store  storage.Store
+	rdb    *redis.Client
+	userID uuid.UUID
 }
 
 // newApp builds the real library with a signed-in member.
@@ -54,6 +58,15 @@ func newApp(t *testing.T) app {
 	if err != nil {
 		t.Fatal(err)
 	}
+	a := app{pool: pool, root: root, store: store, rdb: rdb, userID: user.ID}
+	a.router = a.withPool(t, pool).router
+	return a
+}
+
+// withPool builds the routes over a given connection pool.
+func (a app) withPool(t *testing.T, pool *pgxpool.Pool) app {
+	t.Helper()
+	rdb, store, userID := a.rdb, a.store, a.userID
 	handlers := library.NewHandlers(library.HandlerConfig{
 		Service:  library.NewService(pool, store, 0),
 		Limiter:  auth.NewRateLimiter(rdb, "neiro:test:"+uuid.NewString()+":"),
@@ -63,11 +76,12 @@ func newApp(t *testing.T) app {
 	router := chi.NewRouter()
 	handlers.Register(router, func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			ctx := auth.WithUser(r.Context(), auth.User{ID: user.ID, Role: auth.RoleMember})
+			ctx := auth.WithUser(r.Context(), auth.User{ID: userID, Role: auth.RoleMember})
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	})
-	return app{router: router, pool: pool, root: root}
+	a.router = router
+	return a
 }
 
 func requireFFmpeg(t *testing.T) {

@@ -87,6 +87,24 @@ func (q *Queries) GetTrack(ctx context.Context, id uuid.UUID) (GetTrackRow, erro
 	return i, err
 }
 
+const getTrackFile = `-- name: GetTrackFile :one
+SELECT file_key, mime_type, checksum FROM tracks WHERE id = $1
+`
+
+type GetTrackFileRow struct {
+	FileKey  string
+	MimeType string
+	Checksum []byte
+}
+
+// Only what streaming needs.
+func (q *Queries) GetTrackFile(ctx context.Context, id uuid.UUID) (GetTrackFileRow, error) {
+	row := q.db.QueryRow(ctx, getTrackFile, id)
+	var i GetTrackFileRow
+	err := row.Scan(&i.FileKey, &i.MimeType, &i.Checksum)
+	return i, err
+}
+
 const getTrackIDByChecksum = `-- name: GetTrackIDByChecksum :one
 SELECT id FROM tracks WHERE checksum = $1
 `

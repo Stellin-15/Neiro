@@ -41,3 +41,7 @@ SELECT track_artists.track_id, artists.id, artists.name, track_artists.role
 FROM track_artists JOIN artists ON artists.id = track_artists.artist_id
 WHERE track_artists.track_id = ANY(sqlc.arg(track_ids)::uuid[])
 ORDER BY track_artists.track_id, track_artists.position;
+
+-- Only what streaming needs.
+-- name: GetTrackFile :one
+SELECT file_key, mime_type, checksum FROM tracks WHERE id = $1;

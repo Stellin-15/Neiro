@@ -1,6 +1,6 @@
-# 10 · Streaming and playback (planned)
+# 10 · Streaming and playback (stream endpoint built; player and history planned)
 
-Spec: [04](../specs/04-playback.md).
+Spec: [04](../specs/04-playback.md). Code: `internal/library/stream.go`.
 
 ## Range requests
 The player does not fetch a whole file before starting.
@@ -28,6 +28,9 @@ ServeContent(file)
 A song can stream for minutes. Holding a connection that long with a pool of 10 means ten
 listeners freeze the whole app. An **ETag** lets the client ask "still the same?" and get 304.
 `private` stops shared caches keeping protected audio.
+
+There is no server-wide write timeout, because it would cut off long songs. Instead each piece sent
+moves a 2 minute deadline forward, so a connection that stopped reading is eventually dropped.
 
 ## The player is a state machine
 ```

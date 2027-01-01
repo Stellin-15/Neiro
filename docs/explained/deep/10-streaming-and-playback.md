@@ -1,6 +1,7 @@
 # 10 · Streaming and playback, in depth
 
-[Overview](../10-streaming-and-playback.md) · Code below is a sketch.
+[Overview](../10-streaming-and-playback.md) · Code below is simplified; the real handler is in
+`internal/library/stream.go`.
 
 ## Numbers first
 128 kbps is 16 KB a second. A 4 minute song is about 3.8 MB. On a 20 Mbps link it downloads in under
@@ -33,6 +34,16 @@ wrapper gets in the way.
 
 Slow clients are handled by **back-pressure**: if the phone reads slowly, writes block, so memory
 does not fill.
+
+## Deadlines that move
+```go
+func (w deadlineWriter) Write(p []byte) (int, error) {
+    _ = w.control.SetWriteDeadline(time.Now().Add(writeTimeout))
+    return w.ResponseWriter.Write(p)
+}
+```
+This is an **idle timeout** rather than a total one. The cost: wrapping the writer gives up `sendfile`,
+which hardly matters at this scale.
 
 ## The player as transitions
 ```
